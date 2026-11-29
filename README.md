@@ -24,7 +24,7 @@ certified_depth(P, C / 2)  # e.g. 34 for IBM's raw 100-qubit GHZ at fidelity 0.0
 
 **The LP.** A cut A | Aᶜ *belongs to* a partition π if A is a union of whole blocks of π. A partition is allowed if it has at least two blocks, each of size at most k. Then ρ(x) is k-producible iff x ≤ x\*ₖ(N) = 2Y\*/(2^N + 2Y\*), where
 
-$$Y^* = \max_{\beta\ge0}\Big\{\sum_\pi\beta_\pi : \sum_{\pi\ni A}\beta_\pi\le1\ \forall A\Big\} = \min_{y\ge0}\Big\{\sum_A y_A : \sum_{A\in\pi}y_A\ge1\ \forall\pi\Big\}.$$
+$$Y^* = \max_{\beta\ge0}\Bigl\lbrace \sum_\pi\beta_\pi : \sum_{\pi\ni A}\beta_\pi\le1\ \forall A\Bigr\rbrace = \min_{y\ge0}\Bigl\lbrace \sum_A y_A : \sum_{A\in\pi}y_A\ge1\ \forall\pi\Bigr\rbrace.$$
 
 The dual y gives the witness and the primal β gives an explicit k-producible decomposition at the threshold.
 
