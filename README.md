@@ -63,7 +63,8 @@ The tests check the following:
 - Tr(W_y ρ) = 2Y(1 − x)/2^N − x, and W_y ≥ 0 on random product states;
 - the exact decomposition at x\*, which rebuilds ρ with D ≥ 0 for N = 4–6;
 - τ_π against a literal phase average;
-- the IBM raw-data certificates: depth ≥ 34 (point) and ≥ 29 (3σ), and 17 from P and C only.
+- the IBM raw-data certificates: depth ≥ 34 (point) and ≥ 29 (3σ), and 17 from P and C only;
+- the solver itself (`tests/test_solver.py`): coverage counts built three independent ways; the exact y covering every shape, not only maximal ones; SoPlex, the rational simplex and HiGHS agreeing on random instances with costs over up to 150 orders of magnitude; exact scaling by 10^±80; the fallbacks when SoPlex is missing or fails and when HiGHS returns a wrong answer; Y\* non-decreasing in k and inside the analytic bounds of the large-N law; the closed forms up to N = 200; and the float path against exact Y\* for every k at N = 60–120.
 
 **Test data.** `tests/data/bigcats_kingston_N100_raw.json` holds the raw (unmitigated, not post-selected) Hamming-weight distribution and parity amplitude of the 100-qubit GHZ on `ibm_kingston`. They were derived from the data of Javadi-Abhari et al., [github.com/ajavadia/big-cats](https://github.com/ajavadia/big-cats) (Apache License 2.0), and the file records its provenance.
 

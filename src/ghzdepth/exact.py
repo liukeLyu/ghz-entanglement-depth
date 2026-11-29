@@ -100,7 +100,9 @@ def soplex_covering_lp(
     SoPlex (https://soplex.zib.de) solves in floating point and repairs the basis by iterative
     refinement in GMP rationals, so it returns the exact optimum much faster than a pure rational
     simplex. Costs are written as exact fractions p/q (scaling them to integers can push them past
-    SoPlex's infinity, 1e100); the result is re-checked by ``verify_certificate``.
+    SoPlex's infinity, 1e100); the result is re-checked by ``verify_certificate``. With costs spread
+    over more than ~100 orders of magnitude SoPlex's float stage can give up; this raises
+    RuntimeError (never a wrong value), and ``exact_cover`` then uses ``exact_covering_lp``.
     """
     import shutil
     import subprocess
