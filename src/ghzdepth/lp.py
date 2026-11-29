@@ -34,8 +34,11 @@ from numpy.typing import NDArray
 from scipy.optimize import linprog
 from scipy.sparse import csc_matrix
 
-from .combinatorics import cut_counts, maximal_shapes, n_cuts, owned_cuts, set_partitions
-from .exact import exact_covering_lp
+from .combinatorics import cut_counts, maximal_shape_rows, n_cuts, owned_cuts, set_partitions
+import shutil
+from math import lcm
+
+from .exact import exact_covering_lp, soplex_covering_lp
 
 
 @dataclass(frozen=True)
@@ -111,67 +114,111 @@ def _is_maximal(blocks: tuple[int, ...], k: int) -> bool:
 
 def cover_matrix(N: int, k: int) -> NDArray[np.float64]:
     """Shape (number of maximal shapes, N // 2): entry [j, s-1] = n_lambda_j(s) as floats."""
-    return np.array([cut_counts(sh, N) for sh in maximal_shapes(N, k)], dtype=float)
+    return np.array([row for _, row in maximal_shape_rows(N, k)])
+
+
+def exact_cover(
+    N: int, k: int, cost: list[Fraction] | list[int], seed: int = 50, add: int = 50
+) -> tuple[Fraction, list[Fraction], dict[tuple[int, ...], Fraction]]:
+    """Exact min_y sum_s cost_s y_s over symmetric coverings, with its packing certificate.
+
+    Cutting planes: an exact LP on a small active set of maximal shapes (SoPlex in exact rational
+    mode if ``soplex`` is on PATH, else the built-in rational simplex ``exact_covering_lp``),
+    separated over all maximal shapes (float coverage, then an exact recheck of
+    every shape with coverage below 1 + 1e-6; float coverage has relative error < 1e-13, so no
+    violated shape is missed). Returns (Y, y, B): y (index s - 1) covers every maximal shape, B
+    packs the active shapes into the size constraints, and sum_s cost_s y_s = sum B = Y, so Y is
+    the exact optimum. The optimum is supported on few shapes, so the active set stays small
+    (about 250 shapes at N = 200).
+    """
+    Ns = [Fraction(c) for c in cost]
+    pairs = list(maximal_shape_rows(N, k))
+    shapes = [sh for sh, _ in pairs]
+    R = np.array([row for _, row in pairs])  # float rows, built once
+    del pairs
+    exact_rows = R.max() < 2.0**53  # then every float entry is the exact integer count
+    order = sorted(range(len(shapes)), key=lambda j: (shapes[j][0] - shapes[j][-1], -len(shapes[j])))
+    active = order[:seed]
+    use_soplex = shutil.which("soplex") is not None
+    while True:
+        counts = [_int_row(R, shapes, j, N, exact_rows) for j in active]
+        try:
+            if not use_soplex:
+                raise FileNotFoundError
+            Y, y, B = soplex_covering_lp(counts, Ns)
+        except (FileNotFoundError, RuntimeError):  # no soplex, or it did not report optimal
+            Y, y, B = exact_covering_lp(counts, Ns)  # type: ignore[arg-type]
+        D = lcm(*(v.denominator for v in y))
+        yi = [int(v * D) for v in y]  # coverage >= 1  <=>  sum_s a_s yi_s >= D, in integers
+        cov = R @ np.array([float(v) for v in y])
+        near = np.nonzero(cov < 1 + 1e-6)[0]
+        viol = [j for j in near[np.argsort(cov[near])]
+                if sum(a * b for a, b in zip(_int_row(R, shapes, j, N, exact_rows), yi, strict=True) if a) < D]
+        if not viol:
+            return Y, y, {shapes[active[j]]: v for j, v in B.items()}
+        seen = set(active)
+        active += [int(j) for j in viol[:add] if j not in seen]
+
+
+def _int_row(R: NDArray[np.float64], shapes: list[tuple[int, ...]], j: int, N: int, exact_rows: bool) -> list[int]:
+    """Integer cut counts of shape j: from the float row when exact, else recomputed with Python ints."""
+    return [int(v) for v in R[j]] if exact_rows else cut_counts(shapes[j], N)
 
 
 def best_cover(N: int, k: int, g: NDArray[np.float64]) -> tuple[float, NDArray[np.float64]]:
     """min_y sum_s y_s g_s over symmetric coverings y (y_s >= 0 per cut of size s), in floats.
 
     g: shape (N // 2,), nonnegative cost per size class. Returns (value, y) with y of shape (N // 2,).
-    The float solution is rescaled by its smallest coverage, so y covers every maximal shape up to
-    rounding of the dot products, and the value is an upper bound on the true minimum.
+    y covers every maximal shape (rescaled by its smallest coverage), so the value is always a
+    valid upper bound. Optimality is checked against the packing bound from the LP duals; HiGHS
+    drops matrix entries below ~1e-9 and the scaled coverage matrix spans many orders of
+    magnitude at large N, so if the gap exceeds 1e-9 the exact solver ``exact_cover`` is used.
     """
     A = cover_matrix(N, k)
     gg = np.maximum(np.asarray(g, dtype=float), 0.0)
     cmax = np.maximum(A.max(axis=0), 1.0)  # z_s = y_s cmax_s keeps all entries in [0, 1]
     cost = (gg + 1e-15 * max(gg.max(), 1e-300)) / cmax  # tiny tie-break keeps y finite where g_s = 0
     cost = cost / cost.max()
+    res = None
     for method in ("highs-ds", "highs-ipm", "highs"):
         res = linprog(cost, A_ub=-(A / cmax), b_ub=-np.ones(len(A)), bounds=(0, None), method=method)
         if res.status == 0:
             break
-    if res.status != 0:
-        raise RuntimeError(res.message)
-    y = np.maximum(res.x, 0.0) / cmax
-    y = y / min((A @ y).min(), 1.0)
-    return float(y @ gg), y
+    if res is not None and res.status == 0:
+        y = np.maximum(res.x, 0.0) / cmax
+        y = y / min((A @ y).min(), 1.0)
+        upper = float(y @ gg)
+        if _packing_bound(A, gg, -res.ineqlin.marginals) >= upper * (1 - 1e-9):
+            return upper, y
+    Y, ye, _ = exact_cover(N, k, [Fraction(float(v)) for v in gg])
+    return float(Y), np.array([float(v) for v in ye])
+
+
+def _packing_bound(A: NDArray[np.float64], g: NDArray[np.float64], lam: NDArray[np.float64]) -> float:
+    """Lower bound on min {g.y : A y >= 1, y >= 0} from multipliers lam >= 0, rescaled to be dual feasible."""
+    lam = np.maximum(np.asarray(lam, dtype=float), 0.0)
+    load = A.T @ lam
+    if np.any((g <= 0) & (load > 0)):
+        return 0.0
+    ratio = np.max(load[g > 0] / g[g > 0], initial=0.0)
+    return float(lam.sum() / ratio) if ratio > 0 else 0.0
 
 
 def symmetric_lp(N: int, k: int, exact: bool = False) -> SymmetricLPResult:
     """Solve the symmetric LP for Y*(N, k) over cut sizes and maximal partition shapes.
 
-    Fast for every N up to 62 (at most a few hundred maximal shapes; cut counts must fit in int64
-    for the float pre-solve). With ``exact=True`` an exact revised simplex in ``fractions.Fraction``
-    returns rational (y, beta), and the certificate (primal feasible, dual feasible, equal
-    objectives) is checked in exact arithmetic before returning.
+    Always solved exactly (``exact_cover``: cutting planes with a rational simplex), so the value
+    is never a silent float failure: about 0.3 s at N = 100 and 20 s at N = 200 for the hardest k.
+    ``exact=True`` returns the rational certificate (y, beta) as ``Fraction``; otherwise floats.
     """
     _check_nk(N, k)
-    shapes = maximal_shapes(N, k)
     h = N // 2
-    Ns = [n_cuts(N, s) for s in range(1, h + 1)]
-    A = cover_matrix(N, k)
-    cmax = np.maximum(A.max(axis=0), 1.0)
-    c = np.array(Ns, dtype=float) / cmax
-    sc = c.max()
-    res = linprog(c / sc, A_ub=-(A / cmax), b_ub=-np.ones(len(A)), bounds=(0, None), method="highs")
-    if res.status != 0:
-        raise RuntimeError(res.message)
-    yf = res.x / cmax
-    Bf = np.maximum(-res.ineqlin.marginals, 0.0) * sc
-    if not exact:
-        return SymmetricLPResult(
-            N,
-            k,
-            float(res.fun * sc),
-            {s: float(yf[s - 1]) for s in range(1, h + 1)},
-            {shapes[j]: float(Bf[j]) for j in range(len(shapes)) if Bf[j] > 1e-12},
-            exact=False,
-        )
-    counts = [cut_counts(sh, N) for sh in shapes]
-    warm = [int(j) for j in np.argsort(-Bf) if Bf[j] > 1e-12]
-    Y, y, B = exact_covering_lp(counts, Ns, warm)
-    beta: dict[tuple[int, ...], Fraction | float] = {shapes[j]: v for j, v in B.items()}
-    return SymmetricLPResult(N, k, Y, {s: y[s - 1] for s in range(1, h + 1)}, beta, exact=True)
+    Y, y, B = exact_cover(N, k, [n_cuts(N, s) for s in range(1, h + 1)])
+    if exact:
+        return SymmetricLPResult(N, k, Y, {s: y[s - 1] for s in range(1, h + 1)}, dict(B), exact=True)
+    return SymmetricLPResult(
+        N, k, float(Y), {s: float(y[s - 1]) for s in range(1, h + 1)}, {sh: float(v) for sh, v in B.items()}, exact=False
+    )
 
 
 @overload

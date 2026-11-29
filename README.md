@@ -44,6 +44,8 @@ The dual y gives the witness and the primal β gives an explicit k-producible de
 
 **The witness on data (rigorous, no assumption on the state).** Every k-producible σ satisfies |σ(0^N, 1^N)| ≤ Σ_A y_A √(σ(z_A) σ(z̄_A)) for any covering y. Here z_A is 0 on A and 1 on Aᶜ, and z̄_A is its bit flip. The linear form, with (σ(z_A) + σ(z̄_A))/2, follows by AM–GM. For a symmetric covering (y_A = y_s for every cut of smaller side s), the strings z_A, z̄_A of the cuts of size s < N/2 run once over all strings of weights s and N − s. Cauchy–Schwarz then bounds the sum by y_s √(P_s P_{N−s}), and AM–GM bounds it by y_{N/2} P_{N/2}/2 at s = N/2. Any state, symmetric or not, with |ρ(0^N, 1^N)| above min_y Σ_s y_s g_s therefore has depth > k. On noisy GHZ the test is exact: it detects ρ(x) at depth > k exactly when x > x\*ₖ(N).
 
+**Solver.** Y\* is always solved exactly, by cutting planes over partition shapes with an exact rational LP on the active shapes. If the `soplex` binary is on PATH (`brew install soplex`; [SoPlex](https://soplex.zib.de) in exact rational mode), it is used; otherwise a built-in rational simplex. The hardest k takes about 2 s at N = 200 and 100 s at N = 300 with SoPlex.
+
 **Conventions.** Site 0 is the most significant bit (`np.kron` order). The Hamming weight is the number of 1s. A cut is stored as its side containing site 0, and its index is `mask − 2^(N−1)`.
 
 ## Tests

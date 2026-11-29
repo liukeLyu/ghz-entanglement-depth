@@ -65,6 +65,12 @@ def blocked_value(N: int, k: int, g_low: NDArray[np.float64], a: int, T: float) 
             break
     if res.status != 0:
         raise RuntimeError(res.message)
+    # Certify optimality on the full float matrix (HiGHS may drop entries below ~1e-9 internally).
+    m = res.ineqlin.marginals  # <= 0
+    rc = cost / scale - A_ub.T @ m
+    gap = abs(res.fun - float(b_ub @ m)) / max(abs(res.fun), 1e-300)
+    if rc.min() < -1e-9 * (cost / scale).max() or gap > 1e-9:
+        raise RuntimeError(f"blocked_value LP not certified at N={N}, k={k} (reduced cost {rc.min():.1e}, gap {gap:.1e})")
     z = np.maximum(res.x, 0.0)
     y = z[:h] / cmax
     u = max(z[h], y[a - 1 :].max() if a <= h else 0.0)

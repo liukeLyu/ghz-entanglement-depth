@@ -71,6 +71,40 @@ def maximal_shapes(n: int, k: int) -> tuple[tuple[int, ...], ...]:
     return tuple(out)
 
 
+def maximal_shape_rows(n: int, k: int) -> Iterator[tuple[tuple[int, ...], NDArray[np.float64]]]:
+    """Yield (shape, row) for every maximal shape, in the order of ``maximal_shapes``.
+
+    row: shape (n // 2,), float64, row[s-1] = n_lambda(s) (as ``cut_counts``, exact below 2^53).
+    Each row is one NumPy update of its parent's subset-sum polynomial while walking the shape
+    tree, so this is much faster than calling ``cut_counts`` per shape and needs no shape list.
+    """
+    if not 1 <= k <= n - 1:
+        raise ValueError(f"need 1 <= k <= N - 1, got N={n}, k={k}")
+    h = n // 2
+    parts: list[int] = []
+
+    def rec(rem: int, maxp: int, poly: NDArray[np.float64]) -> Iterator[tuple[tuple[int, ...], NDArray[np.float64]]]:
+        if rem == 0:
+            if len(parts) >= 2 and parts[-1] + parts[-2] > k:
+                row = poly[1 : h + 1].copy()
+                if n % 2 == 0:
+                    row[h - 1] /= 2
+                yield tuple(parts), row
+            return
+        for p in range(min(rem, maxp), 0, -1):
+            if parts and parts[-1] + p <= k:
+                break
+            nxt = poly.copy()
+            nxt[p:] += poly[: n + 1 - p]
+            parts.append(p)
+            yield from rec(rem - p, p, nxt)
+            parts.pop()
+
+    poly0 = np.zeros(n + 1)
+    poly0[0] = 1.0
+    yield from rec(n, k, poly0)
+
+
 def cut_counts(shape: tuple[int, ...], n: int) -> list[int]:
     """n_lambda(s) for s = 1 .. n // 2: number of cuts of smaller side s owned by one partition of this shape.
 

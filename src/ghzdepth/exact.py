@@ -8,6 +8,7 @@ gives both; ``verify_certificate`` re-checks them from scratch.
 from __future__ import annotations
 
 from fractions import Fraction
+from pathlib import Path
 
 
 def exact_covering_lp(
@@ -89,3 +90,57 @@ def verify_certificate(
             raise AssertionError(f"size {i + 1} overpacked")
     if not sum(Ns[i] * y[i] for i in range(S)) == Y == sum(B.values()):
         raise AssertionError("primal and dual objectives differ")
+
+
+def soplex_covering_lp(
+    counts: list[list[int]], Ns: list[int] | list[Fraction]
+) -> tuple[Fraction, list[Fraction], dict[int, Fraction]]:
+    """Same as ``exact_covering_lp``, solved by SoPlex in exact rational mode (``soplex`` on PATH).
+
+    SoPlex (https://soplex.zib.de) solves in floating point and repairs the basis by iterative
+    refinement in GMP rationals, so it returns the exact optimum much faster than a pure rational
+    simplex. Costs are written as exact fractions p/q (scaling them to integers can push them past
+    SoPlex's infinity, 1e100); the result is re-checked by ``verify_certificate``.
+    """
+    import shutil
+    import subprocess
+    import tempfile
+
+    exe = shutil.which("soplex")
+    if exe is None:
+        raise FileNotFoundError("soplex not on PATH (brew install soplex)")
+    rhs = [Fraction(v) for v in Ns]
+    S = len(rhs)
+    lines = ["Maximize", " obj: " + " + ".join(f"b{j}" for j in range(len(counts))), "Subject To"]
+    for i in range(S):
+        terms = [f"{a[i]} b{j}" for j, a in enumerate(counts) if a[i]]
+        if terms:
+            lines.append(f" c{i}: " + "\n + ".join(terms) + f" <= {rhs[i]}")
+    lines.append("End")
+    with tempfile.TemporaryDirectory() as d:
+        lp = Path(d) / "cover.lp"
+        lp.write_text("\n".join(lines) + "\n")
+        xs, ys = Path(d) / "x.sol", Path(d) / "y.sol"
+        out = subprocess.run(
+            [exe, "--readmode=1", "--solvemode=2", "-f0", "-o0", f"-X={xs}", f"-Y={ys}", str(lp)],
+            capture_output=True, text=True, check=False,
+        )
+        if "problem is solved [optimal]" not in out.stdout:
+            raise RuntimeError("SoPlex did not report an optimal solution:\n" + out.stdout[-2000:])
+        B = _read_sol(xs, "b")
+        yd = _read_sol(ys, "c")
+    Bd = {j: v for j, v in B.items() if v != 0}
+    y = [yd.get(i, Fraction(0)) for i in range(S)]
+    Y = sum(Bd.values(), Fraction(0))
+    verify_certificate(counts, Ns, y, Bd, Y)  # type: ignore[arg-type]
+    return Y, y, Bd
+
+
+def _read_sol(path: Path, prefix: str) -> dict[int, Fraction]:
+    """Parse a SoPlex rational solution file: lines 'name value' with value an integer or p/q."""
+    vals: dict[int, Fraction] = {}
+    for line in path.read_text().splitlines():
+        parts = line.split()
+        if len(parts) == 2 and parts[0].startswith(prefix) and parts[0][len(prefix) :].isdigit():
+            vals[int(parts[0][len(prefix) :])] = Fraction(parts[1])
+    return vals
