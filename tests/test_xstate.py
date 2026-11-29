@@ -1,4 +1,4 @@
-"""Orthogonal checks of the exact X-state program (``ghzdepth.xstate``): each test compares it with something
+"""Orthogonal checks of the exact single-coherence X-state program (``ghzdepth.xstate``): each test compares it with something
 that does not use it.
 
 1. zero tilts: pair-symmetric populations give the exact rational covering LP (SM Corollary 1);
@@ -535,7 +535,7 @@ def test_ibm_three_sigma() -> None:
 
 
 def test_threshold_reference_sanity() -> None:
-    """The white-noise reference used above: x*_k from the package LP is where the X-state program has R = 1."""
+    """The white-noise reference used above: x*_k from the package LP is where the single-coherence X-state program has R = 1."""
     N, k = 16, 5
     x = float(threshold(N, k, exact=True))
     assert_brackets(bounds(*white(N, x), k), 1.0)

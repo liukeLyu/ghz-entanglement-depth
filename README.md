@@ -62,7 +62,7 @@ The dual y gives the witness and the primal β gives an explicit k-producible de
 ```bash
 pip install -e ".[dev]"
 pytest              # about a minute
-pytest -m slow      # adds large N, the IBM data through the X-state program and γ*_25(100) (about 12 min)
+pytest -m slow      # adds large N, the IBM data through the single-coherence X-state program and γ*_25(100) (about 12 min)
 ```
 
 The tests check the following:
@@ -75,7 +75,7 @@ The tests check the following:
 - the IBM raw-data certificates: depth ≥ 34 (point) and ≥ 29 (3σ), and 17 from P and C only;
 - the solver itself (`tests/test_solver.py`): coverage counts built three independent ways; the exact y covering every shape, not only maximal ones; SoPlex, the rational simplex and HiGHS agreeing on random instances with costs over up to 150 orders of magnitude; exact scaling by 10^±80; the fallbacks when SoPlex is missing or fails and when HiGHS returns a wrong answer; Y\* non-decreasing in k and inside the analytic bounds of the large-N law; the closed forms up to N = 200; and the float path against exact Y\* for every k at N = 60–120.
 
-- the X-state program (`tests/test_xstate.py`), each against an independent reference: with pair-symmetric populations (white, depolarizing and dephasing noise and their mixtures, N = 20–200) the exact rational covering LP (SM Corollary 1); the k = 1 closed form (Ha–Han–Kye), R = γ^{N/2} for damping at k = 1, and the Dür–Cirac and fidelity-1/2 white-noise thresholds; the full program over every partition and string at N = 3–6 (its own cvxpy model); CLARABEL and MOSEK on the same programs; monotonicity in γ and k, homogeneity in (P, c), and unchanged values when non-maximal shapes are added; random k-producible states never certified deeper than k; the grouped (confidence-region) program against the shell program; 3σ never above the point estimate; and the paper's numbers: γ\*₂₅(100) = 0.497 with every bisection step certified, γ_√ = 0.350, and D ≥ 34 (point) and ≥ 29 (3σ) for the IBM data, with a 34-producible state reproducing its P_w and C.
+- the single-coherence X-state program (`tests/test_xstate.py`), each against an independent reference: with pair-symmetric populations (white, depolarizing and dephasing noise and their mixtures, N = 20–200) the exact rational covering LP (SM Corollary 1); the k = 1 closed form (Ha–Han–Kye), R = γ^{N/2} for damping at k = 1, and the Dür–Cirac and fidelity-1/2 white-noise thresholds; the full program over every partition and string at N = 3–6 (its own cvxpy model); CLARABEL and MOSEK on the same programs; monotonicity in γ and k, homogeneity in (P, c), and unchanged values when non-maximal shapes are added; random k-producible states never certified deeper than k; the grouped (confidence-region) program against the shell program; 3σ never above the point estimate; and the paper's numbers: γ\*₂₅(100) = 0.497 with every bisection step certified, γ_√ = 0.350, and D ≥ 34 (point) and ≥ 29 (3σ) for the IBM data, with a 34-producible state reproducing its P_w and C.
 
 **Test data.** `tests/data/bigcats_kingston_N100_raw.json` holds the raw (unmitigated, not post-selected) Hamming-weight distribution and parity amplitude of the 100-qubit GHZ on `ibm_kingston`. They were derived from the data of Javadi-Abhari et al., [github.com/ajavadia/big-cats](https://github.com/ajavadia/big-cats) (Apache License 2.0), and the file records its provenance.
 

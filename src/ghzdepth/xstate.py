@@ -979,7 +979,7 @@ def region_groups(Pup: NDArray[np.float64], a: int, T: float) -> tuple[NDArray[n
 
 @dataclass(frozen=True)
 class XStateDepth:
-    """Certified depth (depth >= D; 1 if nothing certified) from the exact X-state witness on (P_w, C).
+    """Certified depth (depth >= D; 1 if nothing certified) from the exact single-coherence X-state witness on (P_w, C).
 
     R_outer: certified c_exact / c at k = D - 1 (< 1). R_inner_at_D: certified inner value at k = D on the same
     data (>= 1: these P_w and C are reproduced by a D-producible state, so no criterion reading only them can
@@ -1066,7 +1066,7 @@ def xstate_depth(
     solver: str = DEFAULT_SOLVER,
     threads: int | None = None,
 ) -> XStateDepth:
-    """Depth certified at the point estimate by the exact X-state witness: c = C/2 > c_exact(P, k) => depth > k.
+    """Depth certified at the point estimate by the exact single-coherence X-state witness: c = C/2 > c_exact(P, k) => depth > k.
 
     P: shape (N + 1,), Hamming-weight distribution P[w] (w = number of 1s); C = 2 |rho(0^N, 1^N)|, the
     parity-oscillation amplitude. Valid for any measured state (see module docstring). k_floor: where the search
@@ -1097,7 +1097,7 @@ def confident_xstate_depth(
     solver: str = DEFAULT_SOLVER,
     threads: int | None = None,
 ) -> XStateDepth:
-    """Depth certified at confidence 1 - alpha (default one-sided 3 sigma) by the exact X-state witness.
+    """Depth certified at confidence 1 - alpha (default one-sided 3 sigma) by the exact single-coherence X-state witness.
 
     counts: shape (N + 1,), shots per Hamming weight (may be non-integer effective counts); C and its standard
     error sigma_C. For each split a: one-sided Clopper-Pearson upper bounds on shells 0..a-1 and N-a+1..N (poles

@@ -1,4 +1,4 @@
-"""ghzdepth: exact entanglement-depth thresholds of noisy GHZ states, their witnesses, and the X-state program."""
+"""ghzdepth: exact entanglement-depth thresholds of noisy GHZ states, their witnesses, and the single-coherence X-state program."""
 
 from .decomposition import Decomposition, block_ghz_mixture, decomposition
 from .lp import FullLPResult, SymmetricLPResult, full_lp, symmetric_lp, threshold
