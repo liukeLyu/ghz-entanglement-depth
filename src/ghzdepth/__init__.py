@@ -1,4 +1,4 @@
-"""ghzdepth: exact entanglement-depth thresholds of noisy GHZ states and the cut-covering witness."""
+"""ghzdepth: exact entanglement-depth thresholds of noisy GHZ states, their witnesses, and the X-state program."""
 
 from .decomposition import Decomposition, block_ghz_mixture, decomposition
 from .lp import FullLPResult, SymmetricLPResult, full_lp, symmetric_lp, threshold
@@ -13,9 +13,24 @@ from .witness import (
     witness_value,
     y_from_sizes,
 )
+from .xstate import (
+    DampedVerdict,
+    DampingThreshold,
+    XStateBounds,
+    XStateDepth,
+    confident_xstate_depth,
+    damped_ghz_shells,
+    damped_ghz_verdict,
+    damping_threshold,
+    damping_threshold_sqrt,
+    xstate_bounds,
+    xstate_depth,
+)
 
 __all__ = [
     "ConfidentDepth",
+    "DampedVerdict",
+    "DampingThreshold",
     "Decomposition",
     "FullLPResult",
     "SymmetricLPResult",
@@ -23,7 +38,12 @@ __all__ = [
     "certified_depth",
     "certified_depth_from_PC",
     "confident_depth",
+    "confident_xstate_depth",
     "covering_bound",
+    "damped_ghz_shells",
+    "damped_ghz_verdict",
+    "damping_threshold",
+    "damping_threshold_sqrt",
     "decomposition",
     "full_lp",
     "noisy_ghz",
@@ -32,5 +52,9 @@ __all__ = [
     "weight_distribution",
     "witness_operator",
     "witness_value",
+    "XStateBounds",
+    "XStateDepth",
+    "xstate_bounds",
+    "xstate_depth",
     "y_from_sizes",
 ]

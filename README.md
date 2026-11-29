@@ -46,14 +46,23 @@ The dual y gives the witness and the primal β gives an explicit k-producible de
 
 **Solver.** Y\* is always solved exactly, by cutting planes over partition shapes with an exact rational LP on the active shapes. If the `soplex` binary is on PATH (`brew install soplex`; [SoPlex](https://soplex.zib.de) in exact rational mode), it is used; otherwise a built-in rational simplex. The hardest k takes about 2 s at N = 200 and 100 s at N = 300 with SoPlex.
 
+**Single-coherence X states (`ghzdepth.xstate`).** A state that is diagonal except for c = |ρ(0^N, 1^N)| is k-producible iff c ≤ c_exact, the optimum of an exponential-cone program over partitions and one "tilt" per block (paper, Theorem 2). When the populations depend only on the Hamming weight, as under identical local noise, it reduces to one constraint per weight and one block of variables per maximal shape, small enough for N in the hundreds. Averaging over qubit relabelings and local Z rotations turns any measured state into such a state without changing P_w, C or k-producibility, so `xstate_depth(P, C)` certifies depth from a Hamming-weight histogram for any state, and `confident_xstate_depth(counts, C, sigma_C)` does so at one-sided 3σ over a simultaneous confidence region (the same statistics as `confident_depth`, with the poles included). On the IBM raw data they give D ≥ 34 and ≥ 29, and at the point estimate a 34-producible state reproduces P_w and C, so no criterion reading only these numbers certifies more. `damping_threshold(N, k)` finds the exact amplitude-damping threshold γ\*ₖ(N) by certified bisection (0.497 at N = 100, k = 25, against 0.350 for coverings without tilts, `damping_threshold_sqrt`). The default solver is open source: column generation, with HiGHS (from SciPy) solving an LP over a growing set of tilts and Newton's method pricing new tilts. `solver="CLARABEL"` or `solver="MOSEK"` (if installed) solve the conic program through cvxpy instead; CLARABEL stalls on several of the large programs. Every reported value is certified independently of the solver: the primal point is re-evaluated in 50-digit arithmetic (inner bound), and the dual witness is bounded by weighted AM–GM (outer bound). A failed solve or an undecided verdict raises.
+
+| Function | What it does |
+|---|---|
+| `xstate_bounds(P, c, k)` | certified bracket R_inner ≤ c_exact/c ≤ R_outer for the permutation-symmetric single-coherence X state (P_w, c) |
+| `xstate_depth(P, C)` | depth certified at the point estimate by the exact witness, and whether it is the most (P_w, C) allow |
+| `confident_xstate_depth(counts, C, sigma_C)` | the same at one-sided 3σ |
+| `damped_ghz_verdict(N, k, γ)`, `damping_threshold(N, k)` | amplitude-damped GHZ: certified verdict at one γ, and the exact threshold γ\*ₖ(N) |
+
 **Conventions.** Site 0 is the most significant bit (`np.kron` order). The Hamming weight is the number of 1s. A cut is stored as its side containing site 0, and its index is `mask − 2^(N−1)`.
 
 ## Tests
 
 ```bash
 pip install -e ".[dev]"
-pytest              # a few seconds
-pytest -m slow      # adds the 3σ certificate of the IBM data (about 5 s)
+pytest              # about a minute
+pytest -m slow      # adds large N, the IBM data through the X-state program and γ*_25(100) (about 12 min)
 ```
 
 The tests check the following:
@@ -66,11 +75,14 @@ The tests check the following:
 - the IBM raw-data certificates: depth ≥ 34 (point) and ≥ 29 (3σ), and 17 from P and C only;
 - the solver itself (`tests/test_solver.py`): coverage counts built three independent ways; the exact y covering every shape, not only maximal ones; SoPlex, the rational simplex and HiGHS agreeing on random instances with costs over up to 150 orders of magnitude; exact scaling by 10^±80; the fallbacks when SoPlex is missing or fails and when HiGHS returns a wrong answer; Y\* non-decreasing in k and inside the analytic bounds of the large-N law; the closed forms up to N = 200; and the float path against exact Y\* for every k at N = 60–120.
 
+- the X-state program (`tests/test_xstate.py`), each against an independent reference: with pair-symmetric populations (white, depolarizing and dephasing noise and their mixtures, N = 20–200) the exact rational covering LP (SM Corollary 1); the k = 1 closed form (Ha–Han–Kye), R = γ^{N/2} for damping at k = 1, and the Dür–Cirac and fidelity-1/2 white-noise thresholds; the full program over every partition and string at N = 3–6 (its own cvxpy model); CLARABEL and MOSEK on the same programs; monotonicity in γ and k, homogeneity in (P, c), and unchanged values when non-maximal shapes are added; random k-producible states never certified deeper than k; the grouped (confidence-region) program against the shell program; 3σ never above the point estimate; and the paper's numbers: γ\*₂₅(100) = 0.497 with every bisection step certified, γ_√ = 0.350, and D ≥ 34 (point) and ≥ 29 (3σ) for the IBM data, with a 34-producible state reproducing its P_w and C.
+
 **Test data.** `tests/data/bigcats_kingston_N100_raw.json` holds the raw (unmitigated, not post-selected) Hamming-weight distribution and parity amplitude of the 100-qubit GHZ on `ibm_kingston`. They were derived from the data of Javadi-Abhari et al., [github.com/ajavadia/big-cats](https://github.com/ajavadia/big-cats) (Apache License 2.0), and the file records its provenance.
 
 ## References
 
 * W. Dür and J. I. Cirac, *Classification of multi-qubit mixed states: separability and distillability properties*, [arXiv:quant-ph/9911044](https://arxiv.org/abs/quant-ph/9911044); [Phys. Rev. A 61, 042314 (2000)](https://doi.org/10.1103/PhysRevA.61.042314).
+* K.-C. Ha, K. H. Han and S.-H. Kye, *Separability of multi-qubit states in terms of diagonal and anti-diagonal entries*, [arXiv:1803.00175](https://arxiv.org/abs/1803.00175); [Quantum Inf. Process. 18, 34 (2019)](https://doi.org/10.1007/s11128-018-2145-x).
 * O. Gühne, G. Tóth and H. J. Briegel, *Multipartite entanglement in spin chains*, [arXiv:quant-ph/0502160](https://arxiv.org/abs/quant-ph/0502160); [New J. Phys. 7, 229 (2005)](https://doi.org/10.1088/1367-2630/7/1/229).
 * Y. Hong, T. Gao and F. Yan, *Detection of k-partite entanglement and k-nonseparability of multipartite quantum states*, [arXiv:2012.02987](https://arxiv.org/abs/2012.02987); [Phys. Lett. A 401, 127347 (2021)](https://doi.org/10.1016/j.physleta.2021.127347).
 * A. Javadi-Abhari et al., *Big cats: entanglement in 120 qubits and beyond*, [arXiv:2510.09520](https://arxiv.org/abs/2510.09520).
