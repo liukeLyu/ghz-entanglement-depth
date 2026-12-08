@@ -58,6 +58,20 @@ The dual y gives the witness and the primal β gives an explicit k-producible de
 
 **Conventions.** Site 0 is the most significant bit (`np.kron` order). The Hamming weight is the number of 1s. A cut is stored as its side containing site 0, and its index is `mask − 2^(N−1)`.
 
+## Distance to the k-producible set (experimental prototype)
+
+Not in the paper. `hs_distance(P, c, N, k)` gives the exact Hilbert–Schmidt distance from a permutation-invariant single-coherence X state (P_w, c) to the set of k-producible states:
+
+```python
+from ghzdepth import hs_distance, depolarized_ghz_shells
+
+r = hs_distance(*depolarized_ghz_shells(4, 0.1), N=4, k=2)
+r.distance, r.lower, r.upper  # 0.28767834825, certified bracket [0.28767834825, 0.28767834826]
+r.Q, r.c_near                 # nearest 2-producible state: Q = (0.319, 0, 0.363, 0, 0.319), c' = 0.181
+```
+
+The twirl of SM Lemma 2 followed by qubit permutations maps k-producible states to k-producible states and never increases the distance. So a nearest state can be taken as a permutation-invariant single-coherence X state (Q_w, c'), at squared distance Σ_w (P_w − Q_w)²/C(N, w) + 2(|c| − c')². Its k-producibility is the exponential-cone program of Corollary 2. The distance is then one convex program, an exponential-cone program with one second-order cone. Both ends of the bracket are certified independently of the solver. `upper` is the distance to an explicit k-producible state, checked in 50-digit arithmetic. `lower` comes from a witness W (`r.witness_diag`, `r.witness_coh`, `r.witness_matrix()` for small N): Tr(Wσ) ≥ 0 holds for every k-producible σ, by the AM–GM certificate of the dual, and Tr(Wρ) = `r.witness_value` ≤ 0. The certified `lower` is the best of this witness and of the explicit Lagrange dual of the distance to the outer set that the same dual multipliers define. A state certified k-producible returns 0. For a general state ρ, `twirl_shells(rho)` gives (P_w, |c|) of the twirled state, whose distance is a lower bound on that of ρ. `white_noise_ghz_shells(N, x)` and `depolarized_ghz_shells(N, q)` build the noisy GHZ inputs. `tests/test_distance.py` checks the result against exact closed forms for pure GHZ at k = 1 and k = N − 1. It also checks it against a from-scratch Frank–Wolfe on dense density matrices at N = 3–5. Tested up to N = 50 (a few seconds); at N = 100, k = 25 CLARABEL and MOSEK both fail on this program.
+
 ## Tests
 
 ```bash
