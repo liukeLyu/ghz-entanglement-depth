@@ -1,0 +1,18 @@
+# Published GHZ populations P = P(0^N) + P(1^N) and coherence C = 2|rho(0^N,1^N)| with one-standard-deviation errors, raw (no readout correction), transcribed from the papers' tables (factual values, cited).
+# Monz et al. 2011: Table I of arXiv:1009.6126 (PRL 106, 130506; doi:10.1103/PhysRevLett.106.130506), values in percent converted to fractions.
+# Omran et al. 2019: Table S1 of arXiv:1905.05721 (Science 365, 570; doi:10.1126/science.aax9743), 'Raw' rows; C is their oscillation amplitude. The GHZ poles are the Neel strings 0101... and 1010... (local X on every other atom maps them to 0^N, 1^N).
+experiment,N,P,sigma_P,C,sigma_C
+Monz2011,2,0.9950,0.0007,0.978,0.003
+Monz2011,3,0.976,0.002,0.965,0.006
+Monz2011,4,0.975,0.002,0.939,0.005
+Monz2011,5,0.960,0.004,0.929,0.008
+Monz2011,6,0.916,0.004,0.868,0.008
+Monz2011,8,0.847,0.004,0.787,0.007
+Monz2011,10,0.670,0.008,0.582,0.009
+Monz2011,12,0.533,0.009,0.416,0.010
+Monz2011,14,0.562,0.011,0.454,0.013
+Omran2019,4,0.893,0.006,0.71,0.012
+Omran2019,8,0.797,0.008,0.516,0.011
+Omran2019,12,0.695,0.009,0.371,0.01
+Omran2019,16,0.629,0.012,0.282,0.011
+Omran2019,20,0.585,0.014,0.211,0.011
