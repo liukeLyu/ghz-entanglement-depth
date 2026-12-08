@@ -48,7 +48,7 @@ def maximal_shapes(n: int, k: int) -> tuple[tuple[int, ...], ...]:
     """Shapes of the maximal allowed partitions: >= 2 parts, parts <= k, and no two parts mergeable.
 
     A partition is maximal when its two smallest blocks sum to more than k. Every allowed
-    partition refines a maximal one, and a coarser partition owns a subset of the cuts of a finer
+    partition refines a maximal one, and the cuts of a coarser partition are a subset of those of a finer
     one, so a cut weighting covers all allowed partitions iff it covers the maximal ones.
     """
     if not 1 <= k <= n - 1:
@@ -106,7 +106,7 @@ def maximal_shape_rows(n: int, k: int) -> Iterator[tuple[tuple[int, ...], NDArra
 
 
 def cut_counts(shape: tuple[int, ...], n: int) -> list[int]:
-    """n_lambda(s) for s = 1 .. n // 2: number of cuts of smaller side s owned by one partition of this shape.
+    """n_lambda(s) for s = 1 .. n // 2: number of cuts of smaller side s that belong to one partition of this shape.
 
     From the subset-sum polynomial prod_i (1 + z^{lambda_i}), whose coefficient of z^a counts block
     unions of size a (each unordered cut appears as A and as A^c, except at a = n/2 where the two
@@ -157,7 +157,7 @@ def _subsets_up_to(m: int, r: int) -> list[int]:
 
 
 def owned_cuts(blocks: tuple[int, ...], n: int) -> NDArray[np.int64]:
-    """Cut indices (see module docstring) of the 2^(m-1) - 1 cuts owned by a partition with m blocks.
+    """Cut indices (see module docstring) of the 2^(m-1) - 1 cuts that belong to a partition with m blocks.
 
     ``blocks[0]`` must contain site 0 (as produced by ``set_partitions``).
     """

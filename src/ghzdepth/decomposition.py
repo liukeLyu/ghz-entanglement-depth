@@ -5,7 +5,7 @@ tensor_b (|0_b> + omega_b |1_b>)/sqrt(2) over phases omega_b = i^{c_b} with sum_
 It is a mixture of products over pi, hence k-producible, and has entries 2^-m on the 2^m
 block-constant strings (diagonal) and 2^-m on the GHZ coherence (0^N, 1^N), nothing else.
 
-Given a primal beta (sum over partitions owning A of beta_pi <= 1 for every cut A), set
+Given a primal beta (sum of beta_pi over the partitions pi with A in pi is <= 1 for every cut A), set
 b_pi = 2 (1 - x) beta_pi / 2^N scaled so that sum_pi b_pi = x, and q_pi = b_pi 2^m / 2. Then
 
     rho(x) = sum_pi q_pi tau_pi + D,
@@ -71,7 +71,7 @@ def block_ghz_mixture(N: int, blocks: tuple[int, ...]) -> NDArray[np.float64]:
 def decomposition(N: int, k: int, x: Fraction | float, exact: bool = False) -> Decomposition:
     """k-producible decomposition of rho(x) for 0 <= x <= x*_k(N), from the symmetric LP optimum.
 
-    Each shape weight B_lambda is spread uniformly over all partitions of that shape, which
+    Each shape weight betabar_lambda is spread uniformly over all partitions of that shape, which
     enumerates set partitions: small N only (N <= 10). With ``exact=True``, pass x as a
     ``Fraction`` (e.g. ``threshold(N, k, exact=True)``); then the remainder is computed exactly and
     checked to be >= 0 entrywise. Raises ValueError if x > x*.

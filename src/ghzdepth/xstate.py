@@ -2,21 +2,21 @@
 
 A single-coherence X state is diagonal except for c = |rho(0^N, 1^N)|. When its diagonal depends only on
 the Hamming weight, give it as the shell populations P_w (w = 0..N, the total population of weight w).
-A shape T (``maximal_shapes``) has n_l blocks of size l. A pattern j = (j_l), 0 <= j_l <= n_l, counts the
+A shape λ (``maximal_shapes``) has n_l blocks of size l. A pattern j = (j_l), 0 <= j_l <= n_l, counts the
 blocks of each size that are all 1; it has weight w(j) = sum_l l j_l, multiplicity a_j = prod_l C(n_l, j_l)
 and exponent vector v_j = (n_l - 2 j_l)_l. The state is k-producible iff c <= c_exact, with
 
-    c_exact = max sum_T C_T  s.t.  F_w := sum_T C_T sum_{j: w(j) = w} a_j exp(<s_T, v_j>) <= P_w  (w = 0..N),
+    c_exact = max sum_λ C_λ  s.t.  F_w := sum_λ C_λ sum_{j: w(j) = w} a_j exp(<s_λ, v_j>) <= P_w  (w = 0..N),
 
-over weights C_T >= 0 and one tilt s_{T,l} per block size (paper, Theorem 2 and SM, symmetric reduction).
-With u_T = C_T s_T each term is a perspective of exp, so this is an exponential-cone program. It is solved
-in the normalised variables y_T = C_T / c, so the optimum is R = c_exact / c (k-producible iff R >= 1).
+over weights C_λ >= 0 and one tilt s_{λ,l} per block size (paper, Theorem 2 and SM Corollary 2).
+With u_λ = C_λ s_λ each term is a perspective of exp, so this is an exponential-cone program. It is solved
+in the normalised variables y_λ = C_λ / c, so the optimum is R = c_exact / c (k-producible iff R >= 1).
 
 Every value reported is certified without trusting the solver:
   inner: the solver point (y, s) is re-evaluated shell by shell in 50-digit arithmetic and rescaled into
          feasibility, R_inner <= R (a k-producible decomposition with coherence c R_inner exists);
-  outer: lambda_w >= 0 from the shell duals gives c_exact <= sum_w lambda_w P_w / m(lambda), where
-         m(lambda) = min_T inf_s sum_j lambda_{w(j)} a_j e^{<s, v_j>} is bounded from below by weighted AM-GM
+  outer: lambda_w >= 0 from the shell duals gives c_exact <= sum_w lambda_w P_w / m, where
+         m = min_λ inf_s sum_j lambda_{w(j)} a_j e^{<s, v_j>} is bounded from below by weighted AM-GM
          (for q >= 0, sum q = 1, sum q v = 0: f >= exp(sum_j q_j (log lambda a_j - log q_j))), R_outer >= R.
 
 Data. Averaging over qubit relabelings and over the local Z rotations of SM Lemma 2 preserves k-producibility,
@@ -25,7 +25,7 @@ certifies depth > k for any measured state. For confidence regions the shells ar
 capacity Q_g and the constraint is sum_{w in g} F_w <= Q_g (singletons with Q = P: the point estimate).
 
 Amplitude damping. For damped GHZ c^2 = P_0 P_N / (1 + gamma^N), so the end shells have relative slack below
-double precision at large N. The pinned program replaces them by <s_T, n_T> = sigma = log(P_0 / P_N) / 2 for
+double precision at large N. The pinned program replaces them by <s_λ, n_λ> = sigma = log(P_0 / P_N) / 2 for
 every shape; its optimum R0 obeys min(R0, rho0) <= R and (R >= 1 => R0 >= 1 - sqrt(2 delta)), with
 rho0 = sqrt(P_0 P_N) / c and delta = rho0 - 1 evaluated analytically.
 """
@@ -52,7 +52,7 @@ from .combinatorics import maximal_shapes
 
 Shape = tuple[int, ...]
 DEFAULT_SOLVER = "HIGHS"
-DROPS = (1e-9, 1e-7, 1e-5, 1e-3)  # inner: drop types with y_T < drop * sum y (unresolved tilts)
+DROPS = (1e-9, 1e-7, 1e-5, 1e-3)  # inner: drop shapes with y_λ < drop * sum y (unresolved tilts)
 FLOORS = (1e-12, 1e-10, 1e-8, 1e-6, 1e-4)  # outer: floor the duals at floor * max mu
 DELTA_RESOLVABLE = 1e-8  # damped GHZ: the unpinned program is used when delta exceeds this
 _TRACE: list[tuple[float, float, int, int]] | None = None  # set to [] to record (R, bound, columns, added) per round
@@ -99,7 +99,7 @@ def shape_data(t: Shape) -> ShapeData:
 
 
 def n_cones(N: int, k: int) -> int:
-    """Number of exponential cones (shape, pattern) of the program: sum_T prod_l (n_l + 1)."""
+    """Number of exponential cones (shape, pattern) of the program: sum_λ prod_l (n_l + 1)."""
     return sum(int(np.prod([m + 1 for m in shape_data(t).mult])) for t in maximal_shapes(N, k))
 
 
@@ -108,12 +108,12 @@ def n_cones(N: int, k: int) -> int:
 
 @dataclass(frozen=True)
 class XStateSolution:
-    """Solver point of the (grouped) program, normalised by c: y_T = C_T / c, tilts s_T per block size.
+    """Solver point of the (grouped) program, normalised by c: y_λ = C_λ / c, tilts s_λ per block size.
 
     logQ: shape (G,), log capacity of each group; group: shape (N + 1,), group index of shell w (identity for
     the shell program, where logQ = log P); logc: log c. mu: shape (G,), duals of the group constraints; mu_alt:
     further dual candidates (the outer certificate keeps the best).
-    pinned: end shells replaced by <s_T, n_T> = sigma (shell program only). R: solver optimum (not certified).
+    pinned: end shells replaced by <s_λ, n_λ> = sigma (shell program only). R: solver optimum (not certified).
     """
 
     N: int
@@ -199,9 +199,9 @@ def _prepare(
 ) -> list[_ShapeTerms]:
     """Cone data of the shapes kept in the solve.
 
-    Each shape's tilt is centred at s0_T = argmin_s max_j (beta_j + <s, v_j>) (a small LP), so its constants
-    beta'_j = beta_j + <s0_T, v_j> are <= t_T. Since y_T e^{beta_j + <s, v_j>} <= 1 for every cone, y_T <= e^{-t_T};
-    shapes with t_T > min t + 30 (y_T < 1e-13 of the best shape) and shapes using a group of capacity 0 are left
+    Each shape's tilt is centred at s0_λ = argmin_s max_j (beta_j + <s, v_j>) (a small LP), so its constants
+    beta'_j = beta_j + <s0_λ, v_j> are <= t_λ. Since y_λ e^{beta_j + <s, v_j>} <= 1 for every cone, y_λ <= e^{-t_λ};
+    shapes with t_λ > min t + 30 (y_λ < 1e-13 of the best shape) and shapes using a group of capacity 0 are left
     out of the solve. This only weakens the solver point: both certificates use every maximal shape.
     """
     sigma = _sigma(logQ, N) if pinned else 0.0
@@ -234,11 +234,11 @@ def solve_xstate(
     solver: str = DEFAULT_SOLVER,
     threads: int | None = None,
 ) -> XStateSolution:
-    """max sum_T y_T s.t. sum_{w in g} F_w(y, s) / Q_g <= 1 for every group g (F in units of c).
+    """max sum_λ y_λ s.t. sum_{w in g} F_w(y, s) / Q_g <= 1 for every group g (F in units of c).
 
-    logQ: shape (G,), log Q_g (-inf allowed: forces y_T = 0 on shapes with strings there); group: shape (N + 1,),
+    logQ: shape (G,), log Q_g (-inf allowed: forces y_λ = 0 on shapes with strings there); group: shape (N + 1,),
     group index of each shell. For the shell program pass logQ = log P and group = arange(N + 1).
-    pinned (singleton groups only): drop the end shells w = 0, N and impose <s_T, n_T> = sigma on every shape.
+    pinned (singleton groups only): drop the end shells w = 0, N and impose <s_λ, n_λ> = sigma on every shape.
     solver: "HIGHS" (default; column generation, see ``_solve_cg``; open source, ships with SciPy), or any cvxpy
     exponential-cone solver ("CLARABEL", "MOSEK", ...). cap (cvxpy solvers only): optional sum y <= cap; threads:
     MOSEK thread count.
@@ -294,7 +294,7 @@ def _solve_conic(
     )
     gcon = cast(Any, G @ E <= 1.0)
     cons.append(gcon)
-    if sigma is not None:  # <n_T, s> = sigma  <=>  <n_T, u> = (sigma - <n_T, s0>) y
+    if sigma is not None:  # <n_λ, s> = sigma  <=>  <n_λ, u> = (sigma - <n_λ, s0>) y
         Nmat = sp.lil_matrix((len(terms), uoff[-1]))
         rhs = np.zeros(len(terms))
         for i, T in enumerate(terms):
@@ -381,13 +381,13 @@ def _solve_cg(
 
     For fixed tilts the program is an LP in the weights. A column is a pair (T, s) with entries
     a_g = sum_{j in g} e^{beta_j + <s, v_j>}; the master LP max sum x s.t. A x <= 1 has value R. A dual mu >= 0
-    with A^T mu >= 1 prices the tilts of shape T by f_T(s) = sum_j mu_{g(j)} e^{beta_j + <s, v_j>} (convex in s),
-    and sum mu / min_T inf_s f_T bounds the program's optimum (weak duality). Each round prices at the master's
-    duals and adds the minimisers with f_T < 1, until the best bound is within rtol of R, no column is added, or R
+    with A^T mu >= 1 prices the tilts of shape λ by f_λ(s) = sum_j mu_{g(j)} e^{beta_j + <s, v_j>} (convex in s),
+    and sum mu / min_λ inf_s f_λ bounds the program's optimum (weak duality). Each round prices at the master's
+    duals and adds the minimisers with f_λ < 1, until the best bound is within rtol of R, no column is added, or R
     stalls for 15 rounds. Columns of one shape are then merged in (y, u = y s): by convexity of the perspective the
     merged point uses no more of any group. The dual candidates returned for the witness are the master's final
     duals, those of the best bound and the stationary dual (``_stationary_dual``). The bound used for stopping comes
-    from numerical minima, so it is not a certificate. Pinned: tilts on <n_T, s> = sigma (s = s_c + B z).
+    from numerical minima, so it is not a certificate. Pinned: tilts on <n_λ, s> = sigma (s = s_c + B z).
     """
     frames = []
     for T in terms:
@@ -408,7 +408,7 @@ def _solve_cg(
     cols = [column(i, zs[i]) for i in range(len(terms))]
     owner = list(range(len(terms)))
     colz = [z.copy() for z in zs]
-    for i, T in enumerate(terms):  # also start from the tilt closest to zero (optimal for pair-symmetric data)
+    for i, T in enumerate(terms):  # also start from the tilt closest to zero (optimal for flip-symmetric data)
         z = -frames[i][1].T @ (T.s0 + frames[i][0])
         cols.append(column(i, z))
         owner.append(i)
@@ -485,7 +485,7 @@ def _stationary_dual(
     """Cheapest dual pricing every column at >= 1 for which the active shapes' merged tilts are stationary.
 
     The master's vertex duals are often degenerate (e.g. rows w and N - w with equal entries), and a vertex dual
-    lets tilts lower f_T below 1, which weakens both pricing and the witness. Requiring grad_z f_T(z_T; mu) ~ 0
+    lets tilts lower f_λ below 1, which weakens both pricing and the witness. Requiring grad_z f_λ(z_λ; mu) ~ 0
     (relative 1e-9 .. 1e-5) at every active shape picks the right dual on that face. Falls back to mu.
     A: shape (G, columns), the unscaled master matrix.
     """
@@ -562,8 +562,8 @@ def _shell_log_usage(
 def certified_inner(sol: XStateSolution) -> float:
     """Largest R_inner such that a cleaned, rescaled copy of the solver point satisfies every group constraint.
 
-    Cleaning: shapes with y_T < drop * sum y are removed (best of ``DROPS``); if pinned, each tilt is projected
-    exactly onto <s, n_T> = sigma and the end shells are left out (their usage is then sum(y) / rho0, which the
+    Cleaning: shapes with y_λ < drop * sum y are removed (best of ``DROPS``); if pinned, each tilt is projected
+    exactly onto <s, n_λ> = sigma and the end shells are left out (their usage is then sum(y) / rho0, which the
     caller must check: ``damped_ghz_verdict`` does). Then y is rescaled by min(1, 1 / max usage).
     R_inner >= 1 certifies that the permutation-symmetric single-coherence X state with these data (for the
     grouped program: some state with data in the region) is k-producible.
@@ -603,12 +603,12 @@ def certified_inner(sol: XStateSolution) -> float:
 def covering_lower_bound(
     loglam: NDArray[np.float64], t: Shape, sigma: float | None = None, N: int | None = None
 ) -> tuple[float, float]:
-    """(rigorous lower bound, numerical value) of log inf_s f_T(s), f_T(s) = sum_j lambda_{w(j)} a_j e^{<s, v_j>}.
+    """(rigorous lower bound, numerical value) of log inf_s f_λ(s), f_λ(s) = sum_j lambda_{w(j)} a_j e^{<s, v_j>}.
 
     loglam: shape (N + 1,), log lambda_w (-inf allowed). sigma given: the infimum is over the hyperplane
-    <s, n_T> = sigma and the end strings w = 0, N are excluded (pinned program). The bound is weighted AM-GM
+    <s, n_λ> = sigma and the end strings w = 0, N are excluded (pinned program). The bound is weighted AM-GM
     with weights q (softmax at the numerical minimiser), made exactly rational with sum q v = 0 (pinned:
-    sum q v parallel to n_T) by ``_exact_balanced_weights``, so the bound holds for every tilt s. If no such
+    sum q v parallel to n_λ) by ``_exact_balanced_weights``, so the bound holds for every tilt s. If no such
     weights are found the bound is -inf (nothing certified), never an unproved number.
     """
     td = shape_data(t)
@@ -625,7 +625,7 @@ def covering_lower_bound(
         B = Q[:, 1 : len(nt)]
         alpha = alpha + V @ sc
         V = V @ B
-        m = np.array(td.mult, dtype=np.int64)  # integer basis of the complement of n_T: m_0 e_i - m_i e_0
+        m = np.array(td.mult, dtype=np.int64)  # integer basis of the complement of n_λ: m_0 e_i - m_i e_0
         Bint = np.zeros((len(m), len(m) - 1), dtype=np.int64)
         for i in range(1, len(m)):
             Bint[0, i - 1], Bint[i, i - 1] = -m[i], m[0]
@@ -662,7 +662,7 @@ def covering_lower_bound(
     if qx is None:
         return -np.inf, val
     # Weighted AM-GM with exact rational weights (sum q = 1, sum_j q_j v_j = 0 exactly, so the bound holds for
-    # every s): f_T(s) >= exp(sum_j q_j (alpha_j - log q_j)). Evaluated in 50 digits, rounded down by a margin.
+    # every s): f_λ(s) >= exp(sum_j q_j (alpha_j - log q_j)). Evaluated in 50 digits, rounded down by a margin.
     with mp.workdps(50):
         b = mp.fsum(mp.mpf(int(qj.p)) / int(qj.q) * (mp.mpf(float(alpha[j])) - mp.log(mp.mpf(int(qj.p)) / int(qj.q)))
                     for j, qj in qx.items())
@@ -715,7 +715,7 @@ def _exact_balanced_weights(q: NDArray[np.float64], W: NDArray[np.int64]) -> dic
 
 
 def witness_constant(loglam: NDArray[np.float64], N: int, k: int, sigma: float | None = None) -> float:
-    """Rigorous lower bound on log m_k(lambda) = log min_T inf_s f_T(s) over the maximal shapes."""
+    """Rigorous lower bound on log m_k = log min_λ inf_s f_λ(s) over the maximal shapes."""
     return min(covering_lower_bound(loglam, t, sigma, N)[0] for t in maximal_shapes(N, k))
 
 

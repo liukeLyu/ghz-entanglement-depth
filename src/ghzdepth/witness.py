@@ -1,6 +1,6 @@
 """The cut-covering witness, as a dense operator and as a test on measured data.
 
-Witness. Let y >= 0 cover every allowed partition (sum of y_A over the cuts A owned by pi is
+Witness. Let y >= 0 cover every allowed partition (sum of y_A over the cuts A in pi is
 >= 1 for every pi with >= 2 blocks of size <= k). Then every k-producible sigma satisfies
 
     (sqrt form)    |sigma(0^N, 1^N)| <= sum_A y_A sqrt(sigma(z_A) sigma(zbar_A)),
@@ -21,7 +21,7 @@ Cauchy-Schwarz
 and at s = N/2, by AM-GM, the sum is <= P_{N/2} / 2 =: g_{N/2}. The linear form uses
 g_s = (P_s + P_{N-s}) / 2 instead. Hence c > V_k(g) = min_y sum_s y_s g_s over symmetric coverings
 rigorously certifies depth > k from (P, c) alone, for any state with these data. No assumption on
-the state is made: no permutation symmetry and no X-state form.
+the state is made: no permutation symmetry and no single-coherence X-state form.
 """
 
 from __future__ import annotations
@@ -146,17 +146,51 @@ def certified_depth(P: NDArray[np.float64], coherence: float, form: Form = "sqrt
 
 
 def certified_depth_from_PC(P: float, C: float, N: int) -> int:
-    """Certified depth from two numbers: P = P(0^N) + P(1^N) and C = 2|rho(0^N, 1^N)|.
+    """Certified depth from two numbers: P = P(0^N) + P(1^N) and C = 2|rho(0^N, 1^N)| (point estimate).
 
     The data are inconsistent with every k-producible state iff C (2^(m-1) - 1) > 1 - P, with
-    m = ceil(N/k) the fewest blocks of an allowed partition. "If": the uniform covering
-    y_A = 1/(2^(m-1) - 1) of Hong-Gao-Yan (Thm 1) in the linear witness, since all off-pole strings
-    together carry 1 - P. "Only if": a mixture of the phase-averaged block-GHZ state of one
-    m-block partition with a diagonal remainder reproduces (P, C) otherwise. So this is the best
-    possible certificate from these two numbers.
+    m = ceil(N/k) the fewest blocks of an allowed partition (paper, SM "Population P_GHZ and coherence
+    only"). "If": the uniform covering y_A = 1/(2^(m-1) - 1) of Hong-Gao-Yan
+    (Thm 1) in the linear witness gives C (2^(m-1) - 1) <= 1 - P for every k-producible state, since all
+    off-pole strings together carry 1 - P; so the test certifies depth > k. "Only if": otherwise a mixture of the
+    phase-averaged block-GHZ state of one m-block partition with a diagonal remainder is k-producible and
+    reproduces (P, C). So this is the best possible certificate from these two numbers.
     """
     for k in range(N - 1, 0, -1):
         m = -(-N // k)
         if C * (2 ** (m - 1) - 1) > 1 - P:
+            return k + 1
+    return 1
+
+
+def confident_depth_from_PC(
+    P: float,
+    C: float,
+    N: int,
+    sigma_C: float,
+    sigma_P: float | None = None,
+    n_shots: float | None = None,
+    z: float = 3.0,
+) -> int:
+    """Depth certified at z sigma (default one-sided 3 sigma) by the uniform-weight test on P_GHZ and C alone.
+
+    The test of ``certified_depth_from_PC`` with an error bar, as in the paper (SM "Statistics"): depth > k is
+    certified if the margin X = C (2^(m-1) - 1) - (1 - P) exceeds z sigma_X, with m = ceil(N/k) and
+    sigma_X = [(2^(m-1) - 1)^2 sigma_C^2 + sigma_P^2]^(1/2). Returns the largest certified depth (k + 1 for the
+    largest such k; 1 if none).
+
+    P: P_GHZ = P(0^N) + P(1^N); C: parity-oscillation amplitude, C = 2|rho(0^N, 1^N)|; sigma_C, sigma_P: their
+    standard errors. Give sigma_P for tabulated values (the published 1 sigma error), or n_shots for a measured
+    histogram, which uses the binomial sigma_P = [P (1 - P) / n_shots]^(1/2).
+    """
+    if sigma_P is not None:
+        sP = float(sigma_P)
+    elif n_shots is not None:
+        sP = float(np.sqrt(P * (1 - P) / n_shots))
+    else:
+        raise ValueError("give sigma_P or n_shots")
+    for k in range(N - 1, 0, -1):
+        f = 2 ** (-(-N // k) - 1) - 1
+        if C * f - (1 - P) > z * float(np.hypot(f * sigma_C, sP)):
             return k + 1
     return 1

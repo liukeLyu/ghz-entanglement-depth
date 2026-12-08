@@ -6,21 +6,22 @@ For noisy GHZ, rho(x) = x |GHZ_N><GHZ_N| + (1 - x) I / 2^N is k-producible iff x
 
 where Y*(N, k) is the common optimum of a linear program (not a semidefinite program):
 
-    (P)  Y* = max sum_pi beta_pi   s.t. sum_{pi owning A} beta_pi <= 1 for every cut A,  beta >= 0
-    (D)  Y* = min sum_A  y_A       s.t. sum_{A owned by pi} y_A   >= 1 for every partition pi,  y >= 0
+    (P)  Y* = max sum_pi beta_pi   s.t. sum_{pi : A in pi} beta_pi <= 1 for every cut A,  beta >= 0
+    (D)  Y* = min sum_A  y_A       s.t. sum_{A in pi} y_A           >= 1 for every partition pi,  y >= 0
 
-over cuts A and allowed partitions pi (>= 2 blocks, all of size <= k). A dual y gives the witness
+over cuts A and allowed partitions pi (>= 2 blocks, all of size <= k); "A in pi" means the cut A belongs
+to pi (A is a union of whole blocks of pi). A dual y gives the witness
 (see ``ghzdepth.witness``); a primal beta gives the k-producible decomposition (see
 ``ghzdepth.decomposition``).
 
 Averaging over site permutations keeps an optimum optimal, so y depends only on the cut size s and
-beta only on the partition shape lambda. This gives the symmetric LP
+beta only on the partition shape lambda. This gives the symmetric LP (paper, SM "Symmetric LP")
 
-    (D_sym)  Y* = min sum_s N_s y_s       s.t. sum_s n_lambda(s) y_s >= 1 for every shape lambda,
-    (P_sym)  Y* = max sum_lambda B_lambda s.t. sum_lambda n_lambda(s) B_lambda <= N_s for every s,
+    (D_sym)  Y* = min sum_s nu_s ybar_s          s.t. sum_s n_lambda(s) ybar_s >= 1 for every shape lambda,
+    (P_sym)  Y* = max sum_lambda betabar_lambda  s.t. sum_lambda n_lambda(s) betabar_lambda <= nu_s for every s,
 
-with N_s the number of cuts of size s and B_lambda the total weight on shape lambda (spread
-uniformly over its partitions). Only maximal shapes are needed (``maximal_shapes``).
+with nu_s the number of cuts of size s, ybar_s the weight of each such cut, and betabar_lambda the total
+weight on shape lambda (spread uniformly over its partitions). Only maximal shapes are needed (``maximal_shapes``).
 """
 
 from __future__ import annotations
@@ -64,8 +65,8 @@ class SymmetricLPResult:
     """Solution of the symmetric LP over cut sizes and maximal partition shapes.
 
     Y: the optimum Y* (``Fraction`` if exact, else float).
-    y: {s: y_s} for s = 1 .. N // 2, the dual weight of each single cut of smaller side s.
-    beta: {shape: B_lambda}, total primal weight on each shape (only nonzero entries).
+    y: {s: ybar_s} for s = 1 .. N // 2, the dual weight of each single cut of smaller side s.
+    beta: {shape: betabar_lambda}, total primal weight on each shape (only nonzero entries).
     exact: True if (y, beta) is a rational certificate verified in exact arithmetic: y >= 0
         covers every maximal shape, beta >= 0 satisfies every size constraint, and both have the
         objective Y.
@@ -207,8 +208,9 @@ def _packing_bound(A: NDArray[np.float64], g: NDArray[np.float64], lam: NDArray[
 def symmetric_lp(N: int, k: int, exact: bool = False) -> SymmetricLPResult:
     """Solve the symmetric LP for Y*(N, k) over cut sizes and maximal partition shapes.
 
-    Always solved exactly (``exact_cover``: cutting planes with a rational simplex), so the value
-    is never a silent float failure: about 0.3 s at N = 100 and 20 s at N = 200 for the hardest k.
+    Always solved exactly (``exact_cover``: cutting planes with an exact rational LP), so the value
+    is never a silent float failure. The hardest k takes about 0.1 s at N = 100, 3 s at N = 200 and
+    2 min at N = 300 with SoPlex on PATH (slower with the built-in rational simplex).
     ``exact=True`` returns the rational certificate (y, beta) as ``Fraction``; otherwise floats.
     """
     _check_nk(N, k)

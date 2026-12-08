@@ -6,6 +6,7 @@ from .stats import ConfidentDepth, confident_depth
 from .witness import (
     certified_depth,
     certified_depth_from_PC,
+    confident_depth_from_PC,
     covering_bound,
     noisy_ghz,
     weight_distribution,
@@ -38,6 +39,7 @@ __all__ = [
     "certified_depth",
     "certified_depth_from_PC",
     "confident_depth",
+    "confident_depth_from_PC",
     "confident_xstate_depth",
     "covering_bound",
     "damped_ghz_shells",
