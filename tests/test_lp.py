@@ -73,7 +73,7 @@ def test_maximal_shapes() -> None:
 
 
 def test_exact_table_sample() -> None:
-    """Y*(N, k) against closed_forms/results/ystar_table.csv (independent exact solver over all shapes)."""
+    """Y*(N, k) against 203 values from an independent exact solver over all shapes (see the file header)."""
     with open(DATA / "ystar_sample.csv") as f:
         rows = list(csv.DictReader(line for line in f if not line.startswith("#")))
     assert len(rows) > 200

@@ -1,7 +1,7 @@
 """Orthogonal checks of the exact single-coherence X-state program (``ghzdepth.xstate``): each test compares it with something
 that does not use it.
 
-1. zero tilts: pair-symmetric populations give the exact rational covering LP (SM Corollary 1);
+1. zero tilts: flip-symmetric populations give the exact rational covering LP (SM Corollary 1);
 2. closed forms: k = 1 (Ha-Han-Kye, an LP in (log R, s)), damping at k = 1 (R = gamma^(N/2)), white noise at
    k = 1 (Dur-Cirac) and k = N - 1 (fidelity 1/2);
 3. small N: the reduced program against the full program over every partition and string (own cvxpy model);
@@ -70,7 +70,7 @@ def assert_brackets(b: X.XStateBounds, ref: float) -> None:
     assert b.R == pytest.approx(ref, rel=SOLVER_REL)
 
 
-# --------------------------------------------------------------------- pair-symmetric families (log d_w, log c)
+# --------------------------------------------------------------------- flip-symmetric families (log d_w, log c)
 
 
 def white(N: int, x: float) -> tuple[NDArray[np.float64], float]:
@@ -135,7 +135,7 @@ ZERO_TILT = [
     [pytest.param(N, ks, f, marks=pytest.mark.slow) if slow else (N, ks, f) for N, ks, f, slow in ZERO_TILT],
 )
 def test_zero_tilt_equals_exact_lp(N: int, ks: tuple[int, ...], family: str) -> None:
-    """Pair-symmetric populations: the exp-cone optimum equals the exact covering LP (SM Corollary 1)."""
+    """Flip-symmetric populations: the exp-cone optimum equals the exact covering LP (SM Corollary 1)."""
     logd, _ = FAMILIES[family](N)
     for k in ks:
         ref = lp_value(logd, k)

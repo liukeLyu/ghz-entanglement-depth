@@ -11,6 +11,7 @@ from numpy.typing import NDArray
 from ghzdepth import (
     certified_depth,
     certified_depth_from_PC,
+    confident_depth_from_PC,
     noisy_ghz,
     symmetric_lp,
     threshold,
@@ -105,3 +106,12 @@ def test_two_number_criterion() -> None:
         d = certified_depth_from_PC(x + (1 - x) * 2 / 2**N, x, N)
         assert d == 1 or x > threshold(N, d - 1)
         assert d <= certified_depth(noisy_ghz_weights(N, x), x / 2, "linear")
+
+
+def test_confident_two_number_criterion() -> None:
+    # zero error bars give the point test; error bars only lower the depth; one of sigma_P, n_shots is needed
+    for P, C, N in ((0.533, 0.416, 12), (0.585, 0.211, 20), (0.9, 0.8, 30)):
+        assert confident_depth_from_PC(P, C, N, 0.0, sigma_P=0.0) == certified_depth_from_PC(P, C, N)
+        assert confident_depth_from_PC(P, C, N, 0.01, n_shots=1000) <= certified_depth_from_PC(P, C, N)
+    with pytest.raises(ValueError):
+        confident_depth_from_PC(0.5, 0.4, 12, 0.01)

@@ -1,4 +1,4 @@
-# Sample of closed_forms/results/ystar_table.csv (exact Y*(N,k) from closed_forms/scripts/ylp.py, an independent exact simplex over all shapes). Columns: N,k,Y_star
+# 203 exact values Y*(N,k), N = 9-62, sampled from a reference table made with an independent exact solver (float cutting planes, then an exact revised simplex in rational arithmetic that prices every integer-partition shape, not only maximal ones, with the rational certificate checked; that solver is not part of this repository). paper/ystar_table.py recomputes every value with ghzdepth. Columns: N,k,Y_star
 N,k,Y_star
 9,1,1
 9,2,9

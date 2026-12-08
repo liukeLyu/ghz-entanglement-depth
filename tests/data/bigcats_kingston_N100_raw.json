@@ -1,5 +1,5 @@
 {
- "provenance": "Raw (no mitigation, no post-selection) scenario of bigcats_kingston_N100.json in the research folder, itself extracted from github.com/ajavadia/big-cats (arXiv:2510.09520): data_population/250526_ibm_kingston_ghz100_depth19_coverage52.pkl and data_parity/250525_ibm_kingston_ghz100_depth19_coverage52_twirls30.pkl; extracted by experimental_data/scripts/extract_bigcats.py. Source repository licensed under the Apache License 2.0; numbers derived (Hamming-weight distribution, parity amplitude), not the original files.",
+ "provenance": "Raw (no mitigation, no post-selection) data, extracted from github.com/ajavadia/big-cats (arXiv:2510.09520): data_population/250526_ibm_kingston_ghz100_depth19_coverage52.pkl and data_parity/250525_ibm_kingston_ghz100_depth19_coverage52_twirls30.pkl; extracted by paper/extract_bigcats.py. Source repository licensed under the Apache License 2.0; numbers derived (Hamming-weight distribution, parity amplitude), not the original files.",
  "n": 100,
  "backend": "ibm_kingston",
  "shots_population": 40000,
