@@ -1,6 +1,6 @@
 # ghzdepth
 
-Code for *Exact Entanglement Depth of Noisy GHZ States* (L. Lyu). It computes, for every N and k, the exact white-noise threshold at which an N-qubit GHZ state
+Code for *Exact Entanglement Depth of Noisy GHZ States* (L. Lyu, [arXiv:2612.13849](https://arxiv.org/abs/2612.13849)). It computes, for every N and k, the exact white-noise threshold at which an N-qubit GHZ state
 
 $$\rho(x) = x\,|\mathrm{GHZ}_N\rangle\langle\mathrm{GHZ}_N| + (1-x)\,\frac{I}{2^N}$$
 
@@ -113,6 +113,7 @@ The data behind the tables:
 
 ## References
 
+* L. Lyu, *Exact Entanglement Depth of Noisy GHZ States*, [arXiv:2612.13849](https://arxiv.org/abs/2612.13849).
 * W. Dür and J. I. Cirac, *Classification of multi-qubit mixed states: separability and distillability properties*, [arXiv:quant-ph/9911044](https://arxiv.org/abs/quant-ph/9911044); [Phys. Rev. A 61, 042314 (2000)](https://doi.org/10.1103/PhysRevA.61.042314).
 * K.-C. Ha, K. H. Han and S.-H. Kye, *Separability of multi-qubit states in terms of diagonal and anti-diagonal entries*, [arXiv:1803.00175](https://arxiv.org/abs/1803.00175); [Quantum Inf. Process. 18, 34 (2019)](https://doi.org/10.1007/s11128-018-2145-x).
 * O. Gühne, G. Tóth and H. J. Briegel, *Multipartite entanglement in spin chains*, [arXiv:quant-ph/0502160](https://arxiv.org/abs/quant-ph/0502160); [New J. Phys. 7, 229 (2005)](https://doi.org/10.1088/1367-2630/7/1/229).
